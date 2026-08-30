@@ -1,9 +1,9 @@
 package com.sagar.hr.security.services;
 
-import com.sagar.hr.security.model.User;
-import com.sagar.hr.security.model.Permission;
 import com.sagar.hr.permission.repository.PermissionRepository;
-import com.sagar.hr.security.repository.UserRepository;
+import com.sagar.hr.security.model.Permission;
+import com.sagar.hr.usermanagement.entity.User;
+import com.sagar.hr.usermanagement.repository.UserRepository;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;

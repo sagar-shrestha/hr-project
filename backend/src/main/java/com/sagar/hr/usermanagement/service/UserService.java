@@ -1,26 +1,34 @@
 package com.sagar.hr.usermanagement.service;
 
+import com.sagar.hr.department.model.Department;
+import com.sagar.hr.department.repository.DepartmentRepository;
 import com.sagar.hr.security.dto.request.SignupRequest;
 import com.sagar.hr.security.model.Role;
-import com.sagar.hr.security.model.User;
 import com.sagar.hr.security.repository.RoleRepository;
-import com.sagar.hr.security.repository.UserRepository;
 import com.sagar.hr.security.services.UserDetailsImpl;
+import com.sagar.hr.usermanagement.dto.request.CreateUserRequest;
+import com.sagar.hr.usermanagement.dto.request.EmployeeProfileRequest;
 import com.sagar.hr.usermanagement.dto.request.UpdateUserRequest;
 import com.sagar.hr.usermanagement.dto.response.UserResponse;
+import com.sagar.hr.usermanagement.entity.User;
 import com.sagar.hr.usermanagement.mapper.UserMapper;
+import com.sagar.hr.usermanagement.repository.UserRepository;
 import com.sagar.hr.util.exception.AlreadyInUseException;
 import com.sagar.hr.util.exception.NotAbleToAssignException;
 import com.sagar.hr.util.exception.NotFoundException;
+import com.sagar.hr.util.enums.Status;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class UserService {
@@ -29,6 +37,7 @@ public class UserService {
     private final RoleRepository roleRepository;
     private final PasswordEncoder encoder;
     private final UserMapper userMapper;
+    private final DepartmentRepository departmentRepository;
 
     public List<UserResponse> getAllUsers() {
         return userRepository.findAll().stream()
@@ -42,6 +51,7 @@ public class UserService {
         return userMapper.toResponse(user);
     }
 
+    @Transactional
     public UserResponse updateUser(Long id, UpdateUserRequest request) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("User not found with id: " + id));
@@ -84,11 +94,76 @@ public class UserService {
         validateCanManageTargetRoles(roles);
         user.setRoles(roles);
 
-        User updatedUser = userRepository.save(user);
-        return userMapper.toResponse(updatedUser);
+        if (request.getEmployeeProfile() != null) {
+            updateEmployeeFields(user, request.getEmployeeProfile());
+        }
+
+        User saved = userRepository.save(user);
+        log.info("User updated with id: {}", saved.getId());
+        return userMapper.toResponse(saved);
     }
 
-    public UserResponse createUser(SignupRequest signUpRequest) {
+    @Transactional
+    public UserResponse createUser(CreateUserRequest request) {
+        if (userRepository.existsByUsername(request.getUsername())) {
+            throw new AlreadyInUseException("Username is already taken: " + request.getUsername());
+        }
+
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new AlreadyInUseException("Email is already in use: " + request.getEmail());
+        }
+
+        Set<String> strRoles = request.getRoles();
+        Set<Role> roles = new HashSet<>();
+
+        if (strRoles == null || strRoles.isEmpty()) {
+            Role userRole = roleRepository.findByName("ROLE_USER")
+                    .orElseThrow(() -> new NotFoundException("Role ROLE_USER not found."));
+            roles.add(userRole);
+        } else {
+            if (strRoles.contains("ROLE_SUPER_ADMIN")) {
+                throw new NotAbleToAssignException("Cannot create or assign SUPER_ADMIN role!");
+            }
+            strRoles.forEach(role -> {
+                Role foundRole = roleRepository.findByName(role)
+                        .orElseThrow(() -> new NotFoundException("Role " + role + " not found."));
+                roles.add(foundRole);
+            });
+        }
+
+        validateCanManageTargetRoles(roles);
+
+        User savedUser;
+        EmployeeProfileRequest profile = request.getEmployeeProfile();
+
+        if (profile != null) {
+            User user = buildUserFromProfile(request.getUsername(), request.getEmail(),
+                    encoder.encode(request.getPassword()), profile);
+            user.setRoles(roles);
+
+            Role employeeRole = roleRepository.findByName("ROLE_EMPLOYEE")
+                    .orElseThrow(() -> new NotFoundException("Role ROLE_EMPLOYEE not found."));
+            user.getRoles().add(employeeRole);
+
+            savedUser = userRepository.save(user);
+            log.info("Employee account created with id: {}", savedUser.getId());
+        } else {
+            User user = User.builder()
+                    .username(request.getUsername())
+                    .email(request.getEmail())
+                    .password(encoder.encode(request.getPassword()))
+                    .active(true)
+                    .build();
+            user.setRoles(roles);
+            savedUser = userRepository.save(user);
+            log.info("User created with id: {}", savedUser.getId());
+        }
+
+        return userMapper.toResponse(savedUser);
+    }
+
+    @Transactional
+    public UserResponse createUserFromSignup(SignupRequest signUpRequest) {
         if (userRepository.existsByUsername(signUpRequest.getUsername())) {
             throw new AlreadyInUseException("Username is already taken: " + signUpRequest.getUsername());
         }
@@ -97,9 +172,12 @@ public class UserService {
             throw new AlreadyInUseException("Email is already in use: " + signUpRequest.getEmail());
         }
 
-        User user = new User(signUpRequest.getUsername(),
-                signUpRequest.getEmail(),
-                encoder.encode(signUpRequest.getPassword()));
+        User user = User.builder()
+                .username(signUpRequest.getUsername())
+                .email(signUpRequest.getEmail())
+                .password(encoder.encode(signUpRequest.getPassword()))
+                .active(true)
+                .build();
 
         Set<String> strRoles = signUpRequest.getRoles();
         Set<Role> roles = new HashSet<>();
@@ -120,10 +198,8 @@ public class UserService {
         }
 
         validateCanManageTargetRoles(roles);
-
         user.setRoles(roles);
         User savedUser = userRepository.save(user);
-
         return userMapper.toResponse(savedUser);
     }
 
@@ -165,6 +241,54 @@ public class UserService {
         userRepository.delete(user);
     }
 
+    private void updateEmployeeFields(User user, EmployeeProfileRequest profile) {
+        if (profile.getName() != null) user.setName(profile.getName());
+        if (profile.getNameNepali() != null) user.setNameNepali(profile.getNameNepali());
+        if (profile.getPhone() != null) user.setPhone(profile.getPhone());
+        if (profile.getCitizenshipNumber() != null) user.setCitizenshipNumber(profile.getCitizenshipNumber());
+        if (profile.getPanNumber() != null) user.setPanNumber(profile.getPanNumber());
+        if (profile.getDepartmentId() != null) {
+            user.setDepartment(resolveDepartment(profile.getDepartmentId()));
+        }
+        if (profile.getDesignation() != null) user.setDesignation(profile.getDesignation());
+        if (profile.getEmployeeCode() != null) user.setEmployeeCode(profile.getEmployeeCode());
+        if (profile.getDateOfBirth() != null) user.setDateOfBirth(profile.getDateOfBirth());
+        if (profile.getDateOfBirthBS() != null) user.setDateOfBirthBS(profile.getDateOfBirthBS());
+        if (profile.getJoinDate() != null) user.setJoinDate(profile.getJoinDate());
+        if (profile.getJoinDateBS() != null) user.setJoinDateBS(profile.getJoinDateBS());
+    }
+
+    private User buildUserFromProfile(String username, String email, String encodedPassword,
+                                       EmployeeProfileRequest profile) {
+        Department department = resolveDepartment(profile.getDepartmentId());
+        return User.builder()
+                .username(username)
+                .email(email)
+                .password(encodedPassword)
+                .name(profile.getName())
+                .nameNepali(profile.getNameNepali())
+                .phone(profile.getPhone())
+                .citizenshipNumber(profile.getCitizenshipNumber())
+                .panNumber(profile.getPanNumber())
+                .nidNumber(profile.getNidNumber())
+                .department(department)
+                .designation(profile.getDesignation())
+                .employeeCode(profile.getEmployeeCode())
+                .dateOfBirth(profile.getDateOfBirth())
+                .dateOfBirthBS(profile.getDateOfBirthBS())
+                .joinDate(profile.getJoinDate())
+                .joinDateBS(profile.getJoinDateBS())
+                .status(Status.ACTIVE)
+                .active(true)
+                .build();
+    }
+
+    private Department resolveDepartment(Long departmentId) {
+        if (departmentId == null) return null;
+        return departmentRepository.findById(departmentId)
+                .orElseThrow(() -> new NotFoundException("Department not found with id: " + departmentId));
+    }
+
     private void validateCanManageTargetUser(User targetUser) {
         validateCanManageTargetRoles(targetUser.getRoles());
     }
@@ -192,11 +316,10 @@ public class UserService {
     private String getCurrentUserHighestRole() {
         Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
 
-        if (!(principal instanceof UserDetailsImpl)) {
+        if (!(principal instanceof UserDetailsImpl userDetails)) {
             throw new NotFoundException("Invalid authentication principal!");
         }
 
-        UserDetailsImpl userDetails = (UserDetailsImpl) principal;
         Set<String> actualRoles = userDetails.getRoles();
 
         if (actualRoles.contains("ROLE_SUPER_ADMIN"))
