@@ -27,7 +27,7 @@ export interface UpdateEndpointRoleRequest {
 })
 export class EndpointRoleService {
   private http = inject(HttpClient);
-  private readonly API_URL = 'http://localhost:8080/api/v1/endpoint-roles';
+  private readonly API_URL = '/api/v1/endpoint-roles';
 
   getAll(): Observable<EndpointRoleResponse[]> {
     return this.http.get<any>(this.API_URL).pipe(map(r => r.data));

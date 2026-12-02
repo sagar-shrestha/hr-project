@@ -1,6 +1,7 @@
 package com.sagar.hr.permission.controller;
 
 import com.sagar.hr.permission.dto.request.CreatePermissionRequest;
+import com.sagar.hr.permission.dto.request.UpdatePermissionRequest;
 import com.sagar.hr.permission.dto.response.PermissionResponse;
 import com.sagar.hr.permission.service.PermissionService;
 import com.sagar.hr.util.pojo.response.GlobalApiResponse;
@@ -32,9 +33,16 @@ public class PermissionController {
         return ControllerUtil.created("Permission created", response);
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<GlobalApiResponse> updatePermission(@PathVariable Long id,
+                                                              @Valid @RequestBody UpdatePermissionRequest request) {
+        PermissionResponse response = permissionService.update(id, request);
+        return ControllerUtil.ok("Permission updated", response);
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<GlobalApiResponse> deletePermission(@PathVariable Long id) {
         permissionService.deleteById(id);
-        return ControllerUtil.noContent("Permission deleted");
+        return ControllerUtil.ok("Permission deleted", null);
     }
 }

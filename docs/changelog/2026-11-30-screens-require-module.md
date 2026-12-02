@@ -1,5 +1,7 @@
 # 2026-11-30 — A screen must have at least one module
 
+> **Superseded (2026-12-02):** the payload changed from an inline `modules[]` object array to `moduleIds[]`. The "screen needs at least one module" rule still applies. See `2026-12-02-screens-reference-module-ids.md`.
+
 ## What was done
 
 - `POST /api/v1/screens` now requires a non-empty `modules` array. A body such as `{"name":"DELETE","code":"DELETE","status":"ACTIVE"}` is rejected with `400` instead of inserting a screen with zero modules.

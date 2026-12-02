@@ -12,7 +12,9 @@ import com.sagar.hr.util.enums.Status;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -52,7 +54,7 @@ public class ScreensMapper {
 
     private List<Modules> buildModules(List<ModuleRequest> requests) {
         if (requests == null || requests.isEmpty()) {
-            return List.of();
+            return new ArrayList<>();
         }
         return requests.stream()
                 .map(r -> Modules.builder()
@@ -60,6 +62,6 @@ public class ScreensMapper {
                         .code(r.getCode())
                         .status(r.getStatus() != null ? r.getStatus() : Status.ACTIVE)
                         .build())
-                .toList();
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 }

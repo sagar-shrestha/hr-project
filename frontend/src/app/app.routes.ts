@@ -21,6 +21,8 @@ export const routes: Routes = [
   { path: 'users/:id', canActivate: [authGuard], loadComponent: () => import('./pages/user-details.component').then(m => m.UserDetailsComponent) },
   { path: 'employees', canActivate: [authGuard], loadComponent: () => import('./pages/employees.component').then(m => m.EmployeesComponent) },
   { path: 'permissions', canActivate: [authGuard], loadComponent: () => import('./pages/permissions.component').then(m => m.PermissionsComponent) },
+  { path: 'screens', canActivate: [authGuard], loadComponent: () => import('./pages/screens.component').then(m => m.ScreensComponent) },
+  { path: 'privileges', canActivate: [authGuard], loadComponent: () => import('./pages/privileges.component').then(m => m.PrivilegesComponent) },
   { path: 'endpoint-roles', canActivate: [authGuard], loadComponent: () => import('./pages/endpoint-roles.component').then(m => m.EndpointRolesComponent) },
   { path: 'leaves', canActivate: [authGuard], loadComponent: () => import('./pages/leave.component').then(m => m.LeaveComponent) },
   { path: 'payroll', canActivate: [authGuard], loadComponent: () => import('./pages/payroll.component').then(m => m.PayrollComponent) },

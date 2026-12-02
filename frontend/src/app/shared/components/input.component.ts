@@ -24,6 +24,7 @@ export function cn(...inputs: ClassValue[]) {
       <input
         [type]="type"
         [placeholder]="placeholder"
+        [attr.maxlength]="maxlength"
         [class]="inputClasses()"
         [disabled]="disabled"
         [(ngModel)]="value"
@@ -43,6 +44,7 @@ export function cn(...inputs: ClassValue[]) {
 export class InputComponent implements ControlValueAccessor, AfterViewInit {
   @Input() type: string = 'text';
   @Input() placeholder: string = '';
+  @Input() maxlength: number | null = null;
   @Input() className: string = '';
   @Input() disabled: boolean = false;
   @Input() errorMessage: () => string = () => 'This field is required';

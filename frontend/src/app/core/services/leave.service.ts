@@ -44,7 +44,7 @@ export interface ApproveRejectRequest {
 })
 export class LeaveService {
   private http = inject(HttpClient);
-  private readonly API_URL = 'http://localhost:8080/api/v1/leaves';
+  private readonly API_URL = '/api/v1/leaves';
 
   applyLeave(request: ApplyLeaveRequest): Observable<LeaveResponse> {
     return this.http.post<LeaveResponse>(`${this.API_URL}/apply`, request);

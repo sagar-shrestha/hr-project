@@ -1,7 +1,17 @@
 {
-  "known_modules": ["permissions", "attendance", "landing"],
-  "patterns_used": ["Standalone Components", "Tailwind CSS styling", "RxJS"],
-  "recent_tasks": ["Resolved layout issues with sticky header", "Implemented Attendance Chart UI", "Fixed Angular Material / SSR build issues"],
-  "known_risks": ["Potential SSR manifest errors during build if Tailwind isn't imported correctly"],
+  "known_modules": ["permissions", "privileges", "screens", "attendance", "landing"],
+  "patterns_used": ["Standalone Components", "Tailwind CSS styling", "RxJS", "Reactive Forms", "Angular signals"],
+  "recent_tasks": [
+    "Built the Privileges page (CRUD + module usage, soft delete)",
+    "Built the Permissions page (module+privilege mappings, endpoints, inline privilege setup)",
+    "Built the Screens admin page (CRUD for /api/v1/screens with inline modules)",
+    "Configured ngrok dev access (allowedHosts + same-origin /api proxy)"
+  ],
+  "known_risks": [
+    "API calls use same-origin /api via the Angular dev-server proxy (proxy.conf.json)",
+    "Screens API accepts inline modules[] (docs/api describes an unshipped moduleIds contract)",
+    "Deleting a permission referenced by role_permissions currently returns 500 (unhandled FK)",
+    "ButtonComponent.type defaults to 'submit' to preserve legacy forms"
+  ],
   "open_issues": []
 }

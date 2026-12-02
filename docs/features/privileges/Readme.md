@@ -42,3 +42,16 @@ All privilege endpoints are seeded in `endpoint_roles` for `ROLE_MODERATOR+` (co
 ## Where It Lives
 
 - **Backend**: `backend/src/main/java/com/sagar/hr/privileges/`
+- **Frontend**: `frontend/src/app/pages/privileges.component.ts` and `frontend/src/app/core/services/privilege.service.ts`
+
+## Frontend
+
+`/privileges` (sidebar: Privileges, `ROLE_MODERATOR`+) provides:
+
+- Registry with status, search (name/code/module) and status filter.
+- Create/edit form (name, code, status); the code is capped at 20 characters to match the column.
+- Deactivate action (soft delete) with a confirmation that explains the record becomes `INACTIVE`.
+- “Used by” chips showing which modules currently include the privilege (derived from `GET /api/v1/modules`).
+- Summary counters: total, active, and total module links.
+
+The permission editor also offers an inline “Create Privilege” action, so both pages can bootstrap an empty database.

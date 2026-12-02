@@ -1,5 +1,6 @@
 package com.sagar.hr.screens.service;
 
+import com.sagar.hr.modules.entity.Modules;
 import com.sagar.hr.modules.repository.ModulesRepository;
 import com.sagar.hr.screens.dto.request.CreateScreensRequest;
 import com.sagar.hr.screens.dto.request.ModuleRequest;
@@ -47,7 +48,9 @@ public class ScreensServiceImpl implements ScreensService {
     public ScreensResponse create(CreateScreensRequest request) {
         validateUnique(request.getName(), request.getCode(), null);
         validateModules(request.getModules());
-        Screens saved = screensRepository.save(screensMapper.toEntity(request));
+        Screens screens = screensMapper.toEntity(request);
+        screens.getModules().forEach(module -> module.setScreens(screens));
+        Screens saved = screensRepository.save(screens);
         log.info("Screens created with id: {}", saved.getId());
         return screensMapper.toResponse(saved);
     }
@@ -59,8 +62,10 @@ public class ScreensServiceImpl implements ScreensService {
         validateUnique(request.getName(), request.getCode(), id);
         if (request.getModules() != null) {
             validateModules(request.getModules());
+            List<Modules> replacements = screensMapper.toEntity(request).getModules();
+            replacements.forEach(module -> module.setScreens(screens));
             screens.getModules().clear();
-            screens.getModules().addAll(screensMapper.toEntity(request).getModules());
+            screens.getModules().addAll(replacements);
         }
         screens.setName(request.getName());
         screens.setCode(request.getCode());

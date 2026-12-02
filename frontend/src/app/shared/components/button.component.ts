@@ -16,6 +16,7 @@ type ButtonSize = 'default' | 'sm' | 'lg' | 'icon';
   imports: [CommonModule],
   template: `
     <button
+      [type]="type"
       [class]="buttonClasses()"
       [disabled]="disabled || loading"
       (click)="onClick($event)"
@@ -28,6 +29,7 @@ type ButtonSize = 'default' | 'sm' | 'lg' | 'icon';
 export class ButtonComponent {
   @Input() variant: ButtonVariant = 'default';
   @Input() size: ButtonSize = 'default';
+  @Input() type: 'button' | 'submit' | 'reset' = 'submit';
   @Input() className: string = '';
   @Input() disabled: boolean = false;
   @Input() loading: boolean = false;

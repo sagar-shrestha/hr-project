@@ -58,7 +58,7 @@ export interface PayrollCalculationResult {
 })
 export class PayrollService {
   private http = inject(HttpClient);
-  private readonly API_URL = 'http://localhost:8080/api/v1/payroll';
+  private readonly API_URL = '/api/v1/payroll';
 
   calculateNetSalary(employeeId: number, structureName: string, periodStart?: string, periodEnd?: string): Observable<PayrollCalculationResult> {
     let params = `?employeeId=${employeeId}&structureName=${structureName}`;

@@ -28,6 +28,20 @@
 | created_at | TIMESTAMP | NOT NULL, DEFAULT NOW() | Row creation timestamp |
 | updated_at | TIMESTAMP | NOT NULL, DEFAULT NOW() | Row update timestamp |
 
+## permissions
+
+| Column | Type | Constraints | Description |
+|---|---|---|---|
+| id | BIGSERIAL | PK | Auto-generated ID |
+| name | VARCHAR(255) | NOT NULL, UNIQUE | Display name |
+| code | VARCHAR(255) | NOT NULL, UNIQUE | Stable code used by authorization |
+| status | VARCHAR(20) | NOT NULL, DEFAULT 'ACTIVE' | ACTIVE/INACTIVE/DISABLED/REMOVED |
+| active | BOOLEAN | NOT NULL, DEFAULT true | Soft-delete flag |
+| created_at / updated_at | TIMESTAMP | NOT NULL | Audit timestamps |
+| created_by / updated_by | VARCHAR(100) | | Audit actors |
+
+Permission status added in V36 (existing rows default to `ACTIVE`); audited via `permissions_AUD`. Modules and roles reference permissions through `modules_privileges_mapping` / `role_permissions`.
+
 ## modules_privileges_mapping
 
 | Column | Type | Constraints | Description |
@@ -100,6 +114,21 @@ Since V33, `users` is the single table for both authentication accounts and empl
 
 `users_AUD` (V33) now includes all employee profile columns. FKs from `attendance`, `time_logs`, `overtime_records`, `salary_structures` that previously pointed at `employees(id)` now point at `users(id)`.
 
+## modules_privileges_mapping_permission_mapping
+
+| Column | Type | Constraints | Description |
+|---|---|---|---|
+| id | BIGSERIAL | PK | Auto-generated ID |
+| permission_id | BIGINT | NOT NULL, FK → permissions(id) | Linked permission |
+| module_id | BIGINT | NOT NULL, FK → modules(id) | Module of the pair |
+| privilege_id | BIGINT | NOT NULL, FK → privileges(id) | Privilege of the pair |
+| endpoints | VARCHAR(1000) | | Comma-separated `METHOD:PATH` list, e.g. `GET:/api/v1/users,POST:/api/v1/users` |
+| active | BOOLEAN | NOT NULL, DEFAULT true | Row active flag |
+| created_at / updated_at | TIMESTAMP | NOT NULL, DEFAULT NOW() | Audit timestamps |
+| created_by / updated_by | VARCHAR(100) | | Audit actors |
+
+M:N between `permissions` and `modules_privileges_mapping` pairs: UNIQUE `(permission_id, module_id, privilege_id)`, composite FK `(module_id, privilege_id)` → `modules_privileges_mapping`. Audited via `modules_privileges_mapping_permission_mapping_AUD`. Saving a mapping upserts the endpoints listed in `endpoints` and links them to the pair through `modules_privileges_mapping_endpoints_mapping`.
+
 ## Audit Trail (Hibernate Envers)
 
 Every audited entity gets a `*_AUD` table holding one row per revision (`revtype`: 0=ADD, 1=MOD, 2=DEL). All domain and security entities are audited: `departments_AUD`, `leave_requests_AUD`, `leave_balances_AUD`, `salary_structures_AUD`, `shifts_AUD`, `time_logs_AUD`, `overtime_records_AUD`, `attendance_AUD`, `users_AUD`, `roles_AUD`, `permissions_AUD`, `screens_AUD`, `modules_AUD`, `privileges_AUD`, `endpoints_AUD`, `modules_privileges_mapping_endpoints_mapping_AUD`, plus join tables `users_roles_association_AUD`, `role_permissions_AUD`, and `modules_privileges_mapping_AUD`. (`employees_AUD` was dropped with the `employees` table in V33; `endpoint_roles_AUD` was removed with the `endpoint_roles` table in V31.) `users_AUD` now also carries the employee profile columns added in V33.
@@ -155,3 +184,5 @@ V15 also added `created_by`, `updated_by`, `active` (and missing `created_at`/`u
 | V33 | V33__Merge_Employees_Into_Users.sql | Merge employees into users via SINGLE_TABLE inheritance (Employee extends User); add user_type + employee columns to users, re-point employee_id FKs, drop employees + employees_AUD. Corrected 2026-11-30: adds `employees.nid_number` defensively before the merge, since no earlier migration created it (see ADR 0003) |
 | V34 | V34__Create_Users_Roles_Association.sql | Explicitly create users_roles_association join table (user_id/role_id, PK, FKs); migrate data from legacy user_roles then drop it; rename user_roles_AUD to users_roles_association_AUD |
 | V35 | V35__Endpoint_Unique_Path_And_Method.sql | Drop unique(url_pattern) on endpoints; add unique (url_pattern, http_method) so a path can serve several HTTP methods |
+| V36 | V36__Add_Status_To_Permissions.sql | Add status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' to permissions (+ status on permissions_AUD, index `idx_permissions_status`) |
+| V37 | V37__Create_Modules_Privileges_Permission_Mapping_Table.sql | Create modules_privileges_mapping_permission_mapping (permission ↔ module+privilege pair, `endpoints` VARCHAR(1000)) + AUD |

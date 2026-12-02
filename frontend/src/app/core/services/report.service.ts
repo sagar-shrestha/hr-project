@@ -15,7 +15,7 @@ export interface AttendanceSummaryResponse {
 })
 export class ReportService {
   private http = inject(HttpClient);
-  private readonly API_URL = 'http://localhost:8080/api/v1/reports';
+  private readonly API_URL = '/api/v1/reports';
 
   getAttendanceSummary(startDate: string, endDate: string): Observable<AttendanceSummaryResponse[]> {
     return this.http.get<AttendanceSummaryResponse[]>(`${this.API_URL}/attendance-summary?startDate=${startDate}&endDate=${endDate}`);

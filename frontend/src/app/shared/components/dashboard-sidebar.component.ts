@@ -13,7 +13,9 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
-  ShieldCheck
+  ShieldCheck,
+  Monitor,
+  Key
 } from 'lucide-angular';
 import { ButtonComponent } from './button.component';
 
@@ -121,6 +123,8 @@ export class DashboardSidebarComponent {
     { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
     { label: 'User Management', path: '/users', icon: Users, role: 'ROLE_ADMIN' },
     { label: 'Employees', path: '/employees', icon: Users, role: 'ROLE_ADMIN' },
+    { label: 'Screens', path: '/screens', icon: Monitor, role: 'ROLE_MODERATOR' },
+    { label: 'Privileges', path: '/privileges', icon: Key, role: 'ROLE_MODERATOR' },
     { label: 'Permissions', path: '/permissions', icon: ShieldCheck, role: 'ROLE_SUPER_ADMIN' },
     { label: 'Endpoint Roles', path: '/endpoint-roles', icon: ShieldCheck, role: 'ROLE_MODERATOR' },
     { label: 'Leaves', path: '/leaves', icon: Calendar },
